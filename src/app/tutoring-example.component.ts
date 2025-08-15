@@ -2,7 +2,11 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgIf, NgForOf, DatePipe, NgClass } from '@angular/common';
 import { TutoringService, TutoringRequest, Tutoring } from './services/tutoring.service';
+import pdfMake from 'pdfmake/build/pdfmake';
+import pdfFonts from 'pdfmake/build/vfs_fonts';
 
+
+pdfMake.vfs = pdfFonts.vfs;
 @Component({
   selector: 'app-registrar-tutoria',
   templateUrl: './tutoring.html',
@@ -10,6 +14,7 @@ import { TutoringService, TutoringRequest, Tutoring } from './services/tutoring.
   standalone: true,
   imports: [FormsModule, NgIf, NgForOf, DatePipe, NgClass],
   providers: [TutoringService]
+
 })
 export class RegistrarTutoriaComponent implements OnInit {
   nuevaTutoria: TutoringRequest = {
@@ -19,7 +24,7 @@ export class RegistrarTutoriaComponent implements OnInit {
     description: '',
     date: ''
   };
-
+  
   mensaje = '';
   cargando = false;
   tutorias: Tutoring[] = [];
@@ -35,6 +40,7 @@ export class RegistrarTutoriaComponent implements OnInit {
     const r = this.currentRole;
     return r.includes('docente') || r.includes('profesor') || r.includes('teacher');
   }
+  
 
   // Eliminar funciones no utilizadas (edición)
   constructor(private tutoringService: TutoringService) {}
@@ -118,11 +124,15 @@ export class RegistrarTutoriaComponent implements OnInit {
     const prev = t.status;
     t.status = nuevoEstado; // Optimista
     this.tutoringService.updateTutoringStatus(t.id, nuevoEstado).subscribe({
-      next: (resp) => {
-        // Sincronizar selección si corresponde
-        if (this.seleccionada && this.seleccionada.id === t.id) {
-          this.seleccionada = { ...this.seleccionada, status: resp.status } as Tutoring;
+      next: (resp: any) => {
+        const actualizado = resp?.tutoring || resp?.tutoria || resp?.updatedTutoring || resp?.data || resp;
+        if (actualizado && actualizado.status !== undefined) {
+          t.status = actualizado.status;
+          if (this.seleccionada && this.seleccionada.id === t.id) {
+            this.seleccionada = { ...this.seleccionada, status: actualizado.status } as Tutoring;
+          }
         }
+        this.cargarTutorias();
       },
       error: (err) => {
         console.error(err);
@@ -130,5 +140,60 @@ export class RegistrarTutoriaComponent implements OnInit {
         this.mensaje = 'No se pudo actualizar el estado ❌';
       }
     });
+  }
+
+  generarPDF() {
+    const data = this.tutorias || [];
+    if (!data.length) {
+      alert('No hay tutorías para generar el reporte');
+      return;
+    }
+
+    const fmtDate = (d: any) => {
+      if (!d) return '';
+      const date = typeof d === 'string' ? new Date(d) : d;
+      if (isNaN(date.getTime())) return String(d);
+      const pad = (n: number) => n.toString().padStart(2, '0');
+      return `${pad(date.getDate())}/${pad(date.getMonth()+1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    };
+
+    const header = ['ID','Tema','Descripción','Fecha','Estado','Profesor'];
+
+    const rows = data.map(t => [
+      t.id ?? '',
+      t.topic ?? '',
+      t.description ?? '',
+      fmtDate(t.date),
+      (t.status || '—'),
+      (t.profesor?.user ?? t.teacher_id ?? ''),
+    ]);
+
+    const total = data.length;
+    const count = (s: string) => data.filter(t => (t.status||'').toLowerCase() === s).length;
+    const pendiente = count('pendiente');
+    const completa = count('completa');
+    const terminada = count('terminada');
+
+    const docDefinition: any = {
+      pageSize: 'A4',
+      content: [
+        'Reporte de Tutorías',
+        `Generado: ${fmtDate(new Date())}`,
+        `Total: ${total} | Pendientes: ${pendiente} | Completas: ${completa} | Terminadas: ${terminada}`,
+        {
+          table: {
+            headerRows: 1,
+            body: [ header, ...rows ]
+          }
+        }
+      ]
+    };
+
+    try {
+      pdfMake.createPdf(docDefinition).open();
+    } catch (e) {
+      console.error('Error generando PDF', e);
+      this.mensaje = 'No se pudo generar el PDF';
+    }
   }
 }

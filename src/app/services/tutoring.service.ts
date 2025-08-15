@@ -29,7 +29,7 @@ export interface TutoringRequest {
 export class TutoringService {
   // URL BASE CORREGIDA (sin endpoint específico)
   private apiUrl = 'http://localhost:3000/api';
-
+private apiUrlObtener = 'http://localhost:3000/api/obtener';
   constructor(private http: HttpClient) {}
 
   registrarTutoria(data: TutoringRequest): Observable<any> {
@@ -63,5 +63,12 @@ export class TutoringService {
     return this.http.put<Tutoring>(`${this.apiUrl}/${id}`, { status, estado: status }).pipe(
       catchError(this.handleError)
     );
+  }
+  
+  obtenerTutorias(): Observable<Tutoring[]> {
+    return this.http.get<Tutoring[]>(this.apiUrlObtener)
+      .pipe(
+        catchError(this.handleError)
+      );
   }
 }

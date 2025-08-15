@@ -42,6 +42,7 @@
   <!-- Panel de lista -->
   <section class="lista-panel">
     <h2 class="lista-header">Lista de Tutorías</h2>
+    <button class="btn-accion btn-pdf" (click)="generarPDF()">Generar PDF</button>
 
     <div *ngIf="cargandoLista">Cargando tutorías...</div>
 
