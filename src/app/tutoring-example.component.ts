@@ -1,15 +1,17 @@
-import { Component } from '@angular/core';
-import { TutoringService, TutoringRequest } from '../app/services/tutoring.service';
+import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { NgIf } from '@angular/common';
+import { NgIf, NgForOf, DatePipe } from '@angular/common';
+import { TutoringService, TutoringRequest, Tutoring } from './services/tutoring.service';
 
 @Component({
   selector: 'app-registrar-tutoria',
   templateUrl: './tutoring.html',
+  styleUrls: ['./tutoring.css'],
   standalone: true,
-  imports: [FormsModule, NgIf]
+  imports: [FormsModule, NgIf, NgForOf, DatePipe],
+  providers: [TutoringService]
 })
-export class RegistrarTutoriaComponent {
+export class RegistrarTutoriaComponent implements OnInit {
   nuevaTutoria: TutoringRequest = {
     student_id: 0,
     teacher_id: 0,
@@ -20,8 +22,21 @@ export class RegistrarTutoriaComponent {
 
   mensaje = '';
   cargando = false;
+  tutorias: Tutoring[] = [];
+  cargandoLista = false;
+  seleccionada: Tutoring | null = null;
+  currentRole: string = (localStorage.getItem('selectedRoleName') || '').toLowerCase();
+  currentUserId: number | null = ((): number | null => {
+    const id = localStorage.getItem('userId');
+    return id ? Number(id) : null;
+  })();
 
+  // Eliminar funciones no utilizadas (edición)
   constructor(private tutoringService: TutoringService) {}
+
+  ngOnInit(): void {
+    this.cargarTutorias();
+  }
 
   registrarTutoria() {
     if (!this.nuevaTutoria.student_id || !this.nuevaTutoria.teacher_id || !this.nuevaTutoria.topic || !this.nuevaTutoria.date) {
@@ -37,11 +52,56 @@ export class RegistrarTutoriaComponent {
         this.mensaje = 'Tutoría registrada con éxito ✅';
         this.cargando = false;
         this.nuevaTutoria = { student_id: 0, teacher_id: 0, topic: '', description: '', date: '' };
+        this.cargarTutorias(); // Recargar lista después de registrar
       },
-      error: (err) => {
+      error: (err: any) => {
         this.mensaje = 'Error al registrar la tutoría ❌';
         console.error(err);
         this.cargando = false;
+      }
+    });
+  }
+
+  cargarTutorias() {
+    this.cargandoLista = true;
+    this.tutoringService.getAllTutorings().subscribe({
+      next: (data: Tutoring[]) => {
+        let list = Array.isArray(data) ? data : [];
+        // Si el rol actual es estudiante, filtrar por su propio student_id
+        if (this.currentRole.includes('estudiante') || this.currentRole.includes('student')) {
+          if (this.currentUserId != null) {
+            list = list.filter(t => Number(t.student_id) === Number(this.currentUserId));
+          }
+        }
+        this.tutorias = list;
+        this.cargandoLista = false;
+      },
+      error: (err: any) => {
+        console.error(err);
+        this.mensaje = 'No se pudieron cargar las tutorías ❌';
+        this.cargandoLista = false;
+      }
+    });
+  }
+
+  verTutoria(t: Tutoring) {
+    this.seleccionada = t || null;
+  }
+
+  eliminarTutoria(id: number) {
+    if (!id) return;
+    const confirmado = window.confirm('¿Eliminar esta tutoría? Esta acción no se puede deshacer.');
+    if (!confirmado) return;
+
+    this.tutoringService.deleteTutoring(id).subscribe({
+      next: () => {
+        this.tutorias = this.tutorias.filter(t => t.id !== id);
+        if (this.seleccionada?.id === id) this.seleccionada = null;
+        this.mensaje = 'Tutoría eliminada ✅';
+      },
+      error: (err: any) => {
+        console.error(err);
+        this.mensaje = 'Error al eliminar la tutoría ❌';
       }
     });
   }

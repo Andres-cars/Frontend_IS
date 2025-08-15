@@ -1,26 +1,131 @@
 <div class="container">
-  <h2>Registrar Tutoría</h2>
+  <!-- Panel de registro -->
+  <section class="registro-panel">
+    <h2 class="panel-header">Registrar Tutoría</h2>
 
-  <form (ngSubmit)="registrarTutoria()" #formTutoria="ngForm">
+    <form (ngSubmit)="registrarTutoria()" class="form">
+      <div class="form-group">
+        <label for="student_id">Estudiante ID</label>
+        <input id="student_id" type="number" [(ngModel)]="nuevaTutoria.student_id" name="student_id" required />
+      </div>
 
-    <label>Estudiante ID:</label>
-    <input type="number" [(ngModel)]="nuevaTutoria.student_id" name="student_id" required />
+      <div class="form-group">
+        <label for="teacher_id">Docente ID</label>
+        <input id="teacher_id" type="number" [(ngModel)]="nuevaTutoria.teacher_id" name="teacher_id" required />
+      </div>
 
-    <label>Docente ID:</label>
-    <input type="number" [(ngModel)]="nuevaTutoria.teacher_id" name="teacher_id" required />
+      <div class="form-group">
+        <label for="topic">Tema</label>
+        <input id="topic" type="text" [(ngModel)]="nuevaTutoria.topic" name="topic" required />
+      </div>
 
-    <label>Tema:</label>
-    <input type="text" [(ngModel)]="nuevaTutoria.topic" name="topic" required />
+      <div class="form-group">
+        <label for="description">Descripción</label>
+        <textarea id="description" [(ngModel)]="nuevaTutoria.description" name="description"></textarea>
+      </div>
 
-    <label>Descripción:</label>
-    <textarea [(ngModel)]="nuevaTutoria.description" name="description"></textarea>
+      <div class="form-group">
+        <label for="date">Fecha</label>
+        <input id="date" type="datetime-local" [(ngModel)]="nuevaTutoria.date" name="date" required />
+      </div>
 
-    <label>Fecha:</label>
-    <input type="datetime-local" [(ngModel)]="nuevaTutoria.date" name="date" required />
+      <button type="submit" class="btn-registrar" [disabled]="cargando">
+        {{ cargando ? 'Registrando...' : 'Registrar' }}
+      </button>
+    </form>
 
-    <button type="submit" [disabled]="cargando">Registrar</button>
+    <div class="mensaje mensaje-exito" [class.mostrar]="!!mensaje" *ngIf="mensaje">
+      {{ mensaje }}
+    </div>
+  </section>
 
-  </form>
+  <!-- Panel de lista -->
+  <section class="lista-panel">
+    <h2 class="lista-header">Lista de Tutorías</h2>
 
-  <p *ngIf="mensaje">{{ mensaje }}</p>
+    <div *ngIf="cargandoLista">Cargando tutorías...</div>
+
+    <div class="tabla-container" *ngIf="!cargandoLista && tutorias.length > 0">
+      <table class="tabla-tutorias">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Tema</th>
+            <th>Estudiante</th>
+            <th>Docente</th>
+            <th>Fecha</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let t of tutorias">
+            <td>{{ t.id }}</td>
+            <td>{{ t.topic }}</td>
+            <td>{{ t.student_id }}</td>
+            <td>{{ t.teacher_id }}</td>
+            <td>{{ t.date }}</td>
+            <td>
+              <span class="badge" [ngClass]="{
+                'badge-pendiente': (t.status||'').toLowerCase()==='pendiente',
+                'badge-completa': (t.status||'').toLowerCase()==='completa',
+                'badge-terminada': (t.status||'').toLowerCase()==='terminada'
+              }">{{ t.status || '—' }}</span>
+            </td>
+            <td class="acciones-cell">
+              <button class="btn-accion btn-ver" (click)="verTutoria(t)">Ver</button>
+              <button class="btn-accion btn-eliminar" (click)="eliminarTutoria(t.id)">Eliminar</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p *ngIf="!cargandoLista && tutorias.length === 0">No hay tutorías registradas</p>
+  </section>
+
+  <!-- Panel de detalle -->
+  <section class="detalle-panel" [class.mostrar]="!!seleccionada">
+    <div class="detalle-header">
+      <h3 class="detalle-titulo">Detalle de Tutoría</h3>
+      <button class="detalle-cerrar" (click)="seleccionada = null" aria-label="Cerrar">×</button>
+    </div>
+
+    <div *ngIf="seleccionada" class="detalle-contenido">
+      <div class="detalle-item">
+        <div class="detalle-etiqueta">ID</div>
+        <div class="detalle-valor">{{ seleccionada.id }}</div>
+      </div>
+      <div class="detalle-item">
+        <div class="detalle-etiqueta">Estudiante</div>
+        <div class="detalle-valor">{{ seleccionada.student_id }}</div>
+      </div>
+      <div class="detalle-item">
+        <div class="detalle-etiqueta">Docente</div>
+        <div class="detalle-valor">{{ seleccionada.teacher_id }}</div>
+      </div>
+      <div class="detalle-item">
+        <div class="detalle-etiqueta">Tema</div>
+        <div class="detalle-valor">{{ seleccionada.topic }}</div>
+      </div>
+      <div class="detalle-item">
+        <div class="detalle-etiqueta">Descripción</div>
+        <div class="detalle-valor">{{ seleccionada.description }}</div>
+      </div>
+      <div class="detalle-item">
+        <div class="detalle-etiqueta">Fecha</div>
+        <div class="detalle-valor">{{ seleccionada.date }}</div>
+      </div>
+      <div class="detalle-item">
+        <div class="detalle-etiqueta">Estado</div>
+        <div class="detalle-valor">
+          <span class="badge" [ngClass]="{
+            'badge-pendiente': (seleccionada?.status||'').toLowerCase()==='pendiente',
+            'badge-completa': (seleccionada?.status||'').toLowerCase()==='completa',
+            'badge-terminada': (seleccionada?.status||'').toLowerCase()==='terminada'
+          }">{{ seleccionada?.status || '—' }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
 </div>
