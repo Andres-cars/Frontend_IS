@@ -1,6 +1,6 @@
 <div class="container">
   <!-- Panel de registro -->
-  <section class="registro-panel">
+  <section class="registro-panel" *ngIf="!isStudent">
     <h2 class="panel-header">Registrar Tutoría</h2>
 
     <form (ngSubmit)="registrarTutoria()" class="form">
@@ -62,19 +62,28 @@
           <tr *ngFor="let t of tutorias">
             <td>{{ t.id }}</td>
             <td>{{ t.topic }}</td>
-            <td>{{ t.student_id }}</td>
-            <td>{{ t.teacher_id }}</td>
+            <td>{{ t.estudiante?.user || t.student_id }}</td>
+            <td>{{ t.profesor?.user || t.teacher_id }}</td>
             <td>{{ t.date }}</td>
             <td>
-              <span class="badge" [ngClass]="{
-                'badge-pendiente': (t.status||'').toLowerCase()==='pendiente',
-                'badge-completa': (t.status||'').toLowerCase()==='completa',
-                'badge-terminada': (t.status||'').toLowerCase()==='terminada'
-              }">{{ t.status || '—' }}</span>
+              <ng-container *ngIf="isTeacher; else estadoSoloLectura">
+                <select [ngModel]="(t.status||'').toLowerCase()" (ngModelChange)="actualizarEstado(t, $event)" class="select-estado">
+                  <option value="pendiente">Pendiente</option>
+                  <option value="completa">Completa</option>
+                  <option value="terminada">Terminada</option>
+                </select>
+              </ng-container>
+              <ng-template #estadoSoloLectura>
+                <span class="badge" [ngClass]="{
+                  'badge-pendiente': (t.status||'').toLowerCase()==='pendiente',
+                  'badge-completa': (t.status||'').toLowerCase()==='completa',
+                  'badge-terminada': (t.status||'').toLowerCase()==='terminada'
+                }">{{ t.status || '—' }}</span>
+              </ng-template>
             </td>
             <td class="acciones-cell">
               <button class="btn-accion btn-ver" (click)="verTutoria(t)">Ver</button>
-              <button class="btn-accion btn-eliminar" (click)="eliminarTutoria(t.id)">Eliminar</button>
+              <button class="btn-accion btn-eliminar" *ngIf="!isStudent" (click)="eliminarTutoria(t.id)">Eliminar</button>
             </td>
           </tr>
         </tbody>
@@ -98,11 +107,11 @@
       </div>
       <div class="detalle-item">
         <div class="detalle-etiqueta">Estudiante</div>
-        <div class="detalle-valor">{{ seleccionada.student_id }}</div>
+        <div class="detalle-valor">{{ seleccionada.estudiante?.user || '—' }}</div>
       </div>
       <div class="detalle-item">
         <div class="detalle-etiqueta">Docente</div>
-        <div class="detalle-valor">{{ seleccionada.teacher_id }}</div>
+        <div class="detalle-valor">{{ seleccionada.profesor?.user || '—' }}</div>
       </div>
       <div class="detalle-item">
         <div class="detalle-etiqueta">Tema</div>
@@ -119,11 +128,20 @@
       <div class="detalle-item">
         <div class="detalle-etiqueta">Estado</div>
         <div class="detalle-valor">
-          <span class="badge" [ngClass]="{
-            'badge-pendiente': (seleccionada?.status||'').toLowerCase()==='pendiente',
-            'badge-completa': (seleccionada?.status||'').toLowerCase()==='completa',
-            'badge-terminada': (seleccionada?.status||'').toLowerCase()==='terminada'
-          }">{{ seleccionada?.status || '—' }}</span>
+          <ng-container *ngIf="isTeacher; else detalleEstadoSoloLectura">
+            <select [ngModel]="(seleccionada.status||'').toLowerCase()" (ngModelChange)="actualizarEstado(seleccionada, $event)" class="select-estado">
+              <option value="pendiente">Pendiente</option>
+              <option value="completa">Completa</option>
+              <option value="terminada">Terminada</option>
+            </select>
+          </ng-container>
+          <ng-template #detalleEstadoSoloLectura>
+            <span class="badge" [ngClass]="{
+              'badge-pendiente': (seleccionada.status||'').toLowerCase()==='pendiente',
+              'badge-completa': (seleccionada.status||'').toLowerCase()==='completa',
+              'badge-terminada': (seleccionada.status||'').toLowerCase()==='terminada'
+            }">{{ seleccionada.status || '—' }}</span>
+          </ng-template>
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { NgIf, NgForOf, DatePipe } from '@angular/common';
+import { NgIf, NgForOf, DatePipe, NgClass } from '@angular/common';
 import { TutoringService, TutoringRequest, Tutoring } from './services/tutoring.service';
 
 @Component({
@@ -8,7 +8,7 @@ import { TutoringService, TutoringRequest, Tutoring } from './services/tutoring.
   templateUrl: './tutoring.html',
   styleUrls: ['./tutoring.css'],
   standalone: true,
-  imports: [FormsModule, NgIf, NgForOf, DatePipe],
+  imports: [FormsModule, NgIf, NgForOf, DatePipe, NgClass],
   providers: [TutoringService]
 })
 export class RegistrarTutoriaComponent implements OnInit {
@@ -30,6 +30,11 @@ export class RegistrarTutoriaComponent implements OnInit {
     const id = localStorage.getItem('userId');
     return id ? Number(id) : null;
   })();
+  isStudent: boolean = this.currentRole.includes('estudiante') || this.currentRole.includes('student');
+  get isTeacher(): boolean {
+    const r = this.currentRole;
+    return r.includes('docente') || r.includes('profesor') || r.includes('teacher');
+  }
 
   // Eliminar funciones no utilizadas (edición)
   constructor(private tutoringService: TutoringService) {}
@@ -89,6 +94,7 @@ export class RegistrarTutoriaComponent implements OnInit {
   }
 
   eliminarTutoria(id: number) {
+    if (this.isStudent) return; // Los estudiantes no pueden eliminar
     if (!id) return;
     const confirmado = window.confirm('¿Eliminar esta tutoría? Esta acción no se puede deshacer.');
     if (!confirmado) return;
@@ -102,6 +108,26 @@ export class RegistrarTutoriaComponent implements OnInit {
       error: (err: any) => {
         console.error(err);
         this.mensaje = 'Error al eliminar la tutoría ❌';
+      }
+    });
+  }
+
+  actualizarEstado(t: Tutoring, nuevoEstado: 'pendiente' | 'completa' | 'terminada' | string) {
+    if (!this.isTeacher) return; // Solo docentes
+    if (!t?.id) return;
+    const prev = t.status;
+    t.status = nuevoEstado; // Optimista
+    this.tutoringService.updateTutoringStatus(t.id, nuevoEstado).subscribe({
+      next: (resp) => {
+        // Sincronizar selección si corresponde
+        if (this.seleccionada && this.seleccionada.id === t.id) {
+          this.seleccionada = { ...this.seleccionada, status: resp.status } as Tutoring;
+        }
+      },
+      error: (err) => {
+        console.error(err);
+        t.status = prev; // revertir
+        this.mensaje = 'No se pudo actualizar el estado ❌';
       }
     });
   }

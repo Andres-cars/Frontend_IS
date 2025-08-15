@@ -13,6 +13,8 @@ export interface Tutoring {
   status?: 'pendiente' | 'completa' | 'terminada' | string;
   student?: any;
   teacher?: any;
+  estudiante?: any;
+  profesor?: any;
 }
 
 export interface TutoringRequest {
@@ -52,6 +54,13 @@ export class TutoringService {
   deleteTutoring(id: number): Observable<void> {
     // Endpoint correcto: /:id
     return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(
+      catchError(this.handleError)
+    );
+  }
+
+  updateTutoringStatus(id: number, status: 'pendiente' | 'completa' | 'terminada' | string): Observable<Tutoring> {
+    // Actualización de estado por ID (enviando status y estado para compatibilidad)
+    return this.http.put<Tutoring>(`${this.apiUrl}/${id}`, { status, estado: status }).pipe(
       catchError(this.handleError)
     );
   }
