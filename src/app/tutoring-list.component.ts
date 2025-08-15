@@ -1,41 +1,46 @@
-import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { TutoringService, Tutoring } from './services/tutoring.service';
-
+import { Component, NgModule } from '@angular/core';
+import { TutoringService, TutoringRequest } from '../app/services/tutoring.service';
+import { FormsModule } from '@angular/forms';
 @Component({
-  selector: 'app-tutoring-list',
-  standalone: true,
-  imports: [CommonModule],
-  template: `
-    <section style="display:grid; gap:12px; max-width:900px; margin:16px auto;">
-      <h2>Listado de Tutorías</h2>
-      <div style="display:flex; gap:8px; align-items:center;">
-        <button (click)="load()">Actualizar</button>
-      </div>
-      <div *ngIf="error" style="color:#c62828;">{{error}}</div>
-      <div *ngIf="!listData.length && !error">No hay tutorías para mostrar.</div>
-      <div style="display:grid; gap:8px;">
-        <div *ngFor="let t of listData" style="padding:8px; border:1px solid #eee; border-radius:6px;">
-          <pre style="margin:0; white-space:pre-wrap">{{ t | json }}</pre>
-        </div>
-      </div>
-    </section>
-  `,
+  selector: 'app-registrar-tutoria',
+  templateUrl: './tutoring.html',
+   standalone: true,
+  imports: [FormsModule]
 })
-export class TutoringListComponent {
-  private tutoring = inject(TutoringService);
-  listData: Tutoring[] = [];
-  error = '';
+export class RegistrarTutoriaComponent {
+  nuevaTutoria: TutoringRequest = {
+    student_id: 0,
+    teacher_id: 0,
+    topic: '',
+    description: '',
+    date: ''
+  };
 
-  ngOnInit() {
-    this.load();
-  }
+  mensaje = '';
+  cargando = false;
 
-  load() {
-    this.error = '';
-    this.tutoring.list().subscribe({
-      next: (res) => this.listData = res,
-      error: (err: Error) => this.error = err.message,
+  constructor(private tutoringService: TutoringService) {}
+
+  registrarTutoria() {
+    if (!this.nuevaTutoria.student_id || !this.nuevaTutoria.teacher_id || !this.nuevaTutoria.topic || !this.nuevaTutoria.date) {
+      this.mensaje = 'Por favor, completa todos los campos obligatorios.';
+      return;
+    }
+
+    this.cargando = true;
+    this.mensaje = '';
+
+    this.tutoringService.registrarTutoria(this.nuevaTutoria).subscribe({
+      next: () => {
+        this.mensaje = 'Tutoría registrada con éxito ✅';
+        this.cargando = false;
+        this.nuevaTutoria = { student_id: 0, teacher_id: 0, topic: '', description: '', date: '' };
+      },
+      error: (err) => {
+        this.mensaje = 'Error al registrar la tutoría ❌';
+        console.error(err);
+        this.cargando = false;
+      }
     });
   }
 }

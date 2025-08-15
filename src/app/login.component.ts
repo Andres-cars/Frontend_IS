@@ -68,13 +68,8 @@ export class LoginComponent {
     localStorage.setItem('selectedRoleName', role.type);
 
     const roleName = String(role.type || '').toLowerCase();
-    if (roleName.includes('docente') || roleName.includes('teacher')) {
-      // Docente: registrar y ver lista de tutorías
-      this.router.navigate(['/tutoring-demo']);
-    } else {
-      // Estudiante: ver listado de tutorías
-      this.router.navigate(['/tutorias']);
-    }
+    // Cambia las rutas a '/registrar-tutoria' para ambos casos
+    this.router.navigate(['/registrar-tutoria']);
   }
 
   private fetchRolesAfterLogin() {
@@ -94,9 +89,10 @@ export class LoginComponent {
           }
         } else {
           // Si el backend no devuelve roles, por defecto a listado de estudiante
-          this.router.navigate(['/tutorias']);
+          this.router.navigate(['/RegistrarTutoriaComponent']);
         }
       })
-      .catch(() => this.router.navigate(['/tutorias']));
+      .catch(() => this.router.navigate(['/RegistrarTutoriaComponent']));
   }
 }
+    

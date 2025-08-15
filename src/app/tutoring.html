@@ -1,0 +1,26 @@
+<div class="container">
+  <h2>Registrar Tutoría</h2>
+
+  <form (ngSubmit)="registrarTutoria()" #formTutoria="ngForm">
+
+    <label>Estudiante ID:</label>
+    <input type="number" [(ngModel)]="nuevaTutoria.student_id" name="student_id" required />
+
+    <label>Docente ID:</label>
+    <input type="number" [(ngModel)]="nuevaTutoria.teacher_id" name="teacher_id" required />
+
+    <label>Tema:</label>
+    <input type="text" [(ngModel)]="nuevaTutoria.topic" name="topic" required />
+
+    <label>Descripción:</label>
+    <textarea [(ngModel)]="nuevaTutoria.description" name="description"></textarea>
+
+    <label>Fecha:</label>
+    <input type="datetime-local" [(ngModel)]="nuevaTutoria.date" name="date" required />
+
+    <button type="submit" [disabled]="cargando">Registrar</button>
+
+  </form>
+
+  <p *ngIf="mensaje">{{ mensaje }}</p>
+</div>
